@@ -40,9 +40,56 @@ clock = pygame.time.Clock()
 
 
 # Тут опишите все классы игры.
-...
+class GameObject():
+    """Parent class for Apple and Snake classes."""
+
+    def __init__(self, body_color):
+        self.position = (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
+        self.body_color = body_color
+
+    def draw(self):
+        """Method-plug for children classes."""
+        pass
+
+class Apple(GameObject):
+    def __init__(self):
+        self.randomize_position()
+        self.body_color = APPLE_COLOR
+
+    def randomize_position(self):
+        """Genereting random position for Apple."""
+        position_x = randint(0, SCREEN_WIDTH)
+        position_y = randint(0, SCREEN_HEIGHT)
+        position_x = position_x - (position_x % GRID_SIZE)
+        position_y = position_y - (position_y % GRID_SIZE)
+        self.position = (position_x, position_y)
+
+    def draw(self):
+        rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
+        pygame.draw.rect(screen, self.body_color, rect)
+        pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
 
 
+class Snake(GameObject):
+    def __init__(self):  # Проверить нужно ли делать наследование в ините
+        self.lenght = 1
+        self.positions = [(20, 240)]
+        self.direction = RIGHT
+        self.next_direction = None
+        self.body_color = SNAKE_COLOR
+        self.last = None
+
+    def get_head_position(self):
+        """Returns head of Snake."""
+        return self.positions[0]
+
+    def move(self):
+        head = self.get_head_position
+        list.pop(self.positions)  # Удаляет хвост
+        """Логика: с помощью индексов получаю значения кортежа направления, 
+        умножаю на 20, также с помощью индексов прибавляю к голове,
+        вставляю это значение с insert  в начало списка, сохраняю хвост,
+        удаляю из списка последний элемент с pop"""
 def main():
     # Инициализация PyGame:
     pygame.init()
