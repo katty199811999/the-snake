@@ -25,7 +25,7 @@ BORDER_COLOR = (93, 216, 228)
 APPLE_COLOR = (255, 0, 0)
 
 # Цвет змейки
-SNAKE_COLOR = (0, 255, 0)
+SNAKE_COLOR = (255, 220, 255)
 
 # Скорость движения змейки:
 SPEED = 20
@@ -44,7 +44,7 @@ clock = pygame.time.Clock()
 class GameObject():
     """Parent class for Apple and Snake classes."""
 
-    def __init__(self, position, body_color):
+    def __init__(self, position=MIDDLE_OF_SCREEN, body_color=None):
         self.position = position
         self.body_color = body_color
 
@@ -53,8 +53,9 @@ class GameObject():
         pass
 
 class Apple(GameObject):
-    def __init__(self, position, body_color):
+    def __init__(self, position=MIDDLE_OF_SCREEN, body_color=APPLE_COLOR):
         super().__init__(position, body_color)
+        self.body_color = APPLE_COLOR
         self.randomize_position()
 
     def randomize_position(self):
@@ -72,13 +73,13 @@ class Apple(GameObject):
 
 
 class Snake(GameObject):
-    def __init__(self, position, body_color):
+    def __init__(self, position=[MIDDLE_OF_SCREEN], body_color=SNAKE_COLOR):
         super().__init__(position, body_color)
         self.lenght = 1
-        self.positions = position
+        self.positions = [MIDDLE_OF_SCREEN]
         self.direction = RIGHT
         self.next_direction = None
-        self.body_color = body_color
+        self.body_color = SNAKE_COLOR
         self.last = None
 
     def get_head_position(self):
@@ -89,15 +90,15 @@ class Snake(GameObject):
         head = self.get_head_position()
         new_head = (head[0] + (self.direction[0] * GRID_SIZE),
                     head[1] + (self.direction[1] * GRID_SIZE))
-        if new_head[0] >= GRID_WIDTH:
+        if new_head[0] >= SCREEN_WIDTH:
             new_head = (0, new_head[1])
         elif new_head[0] <= 0:
-            new_head = (GRID_WIDTH, new_head[1])
-        elif new_head[1] >= GRID_HEIGHT:
+            new_head = (SCREEN_WIDTH, new_head[1])
+        elif new_head[1] >= SCREEN_HEIGHT:
             new_head = (new_head[0], 0)
         elif new_head[1] <= 0:
-            new_head = (new_head[0], GRID_HEIGHT)
-        list.insert(self.positions, new_head, 0)
+            new_head = (new_head[0], SCREEN_HEIGHT)
+        list.insert(self.positions, 0, new_head)
         self.last = self.positions[-1]
         if self.lenght < len(self.positions):
             list.pop(self.positions)
@@ -136,13 +137,15 @@ class Snake(GameObject):
 
     def reset(self):
         self.lenght = 1
-        self.positions = MIDDLE_OF_SCREEN
+        self.positions = [MIDDLE_OF_SCREEN]
         # Сделать возвращение в центр
         # Сделать выбор рандомно направления
+
+
 def main():
     pygame.init()
-    apple = Apple((0, 0), APPLE_COLOR)
-    snake = Snake((20, 240), SNAKE_COLOR)
+    apple = Apple()
+    snake = Snake()
     while True:
         snake.handle_keys()
         snake.update_direction()
