@@ -1,3 +1,4 @@
+"""Imports for methods randomize_position() and reset()"""
 from random import choice, randint
 
 import pygame
@@ -52,14 +53,26 @@ class GameObject():
         """Method-plug for children classes."""
         pass
 
+
 class Apple(GameObject):
+    """
+    Class is responsible for drawing Apple and getting random position for it.
+    Has two methods:
+    randomize_position()
+    draw()
+    .
+    """
+
     def __init__(self, position=MIDDLE_OF_SCREEN, body_color=APPLE_COLOR):
         super().__init__(position, body_color)
         self.body_color = APPLE_COLOR
         self.randomize_position()
 
     def randomize_position(self):
-        """Genereting random position for Apple."""
+        """
+        Genereting random position for Apple and and sets
+        the value of the attribute position.
+        """
         position_x = randint(0, SCREEN_WIDTH)
         position_y = randint(0, SCREEN_HEIGHT)
         position_x = position_x - (position_x % GRID_SIZE)
@@ -67,13 +80,26 @@ class Apple(GameObject):
         self.position = (position_x, position_y)
 
     def draw(self):
+        """Drawing apple on screen."""
         rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
         pygame.draw.rect(screen, self.body_color, rect)
         pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
 
 
 class Snake(GameObject):
-    def __init__(self, position=[MIDDLE_OF_SCREEN], body_color=SNAKE_COLOR):
+    """
+    Class is responsible for drawing, moving, updating direction and reseting
+    Snake.
+    Has five methods:
+    get_head_position()
+    move()
+    update_direction()
+    draw()
+    reset()
+    .
+    """
+
+    def __init__(self, position=MIDDLE_OF_SCREEN, body_color=SNAKE_COLOR):
         super().__init__(position, body_color)
         self.lenght = 1
         self.positions = [MIDDLE_OF_SCREEN]
@@ -87,16 +113,20 @@ class Snake(GameObject):
         return self.positions[0]
 
     def move(self):
+        """
+        Is responsible for moving Snake in the screen with boundaries and
+        going at another side of screen.
+        """
         head = self.get_head_position()
         new_head = (head[0] + (self.direction[0] * GRID_SIZE),
                     head[1] + (self.direction[1] * GRID_SIZE))
-        if new_head[0] >= SCREEN_WIDTH:  # в право
+        if new_head[0] >= SCREEN_WIDTH:
             new_head = (0, new_head[1])
-        elif new_head[0] <= -1:  # Влево
+        elif new_head[0] <= -1:
             new_head = (SCREEN_WIDTH, new_head[1])
-        elif new_head[1] >= SCREEN_HEIGHT:  # Вниз
+        elif new_head[1] >= SCREEN_HEIGHT:
             new_head = (new_head[0], 0)
-        elif new_head[1] <= -1:  # Вверх
+        elif new_head[1] <= -1:
             new_head = (new_head[0], SCREEN_HEIGHT)
         list.insert(self.positions, 0, new_head)
         self.last = self.positions[-1]
@@ -104,11 +134,13 @@ class Snake(GameObject):
             list.pop(self.positions)
 
     def update_direction(self):
+        """Updating direction if player set new direction."""
         if self.next_direction:
             self.direction = self.next_direction
             self.next_direction = None
 
     def draw(self):
+        """Drawing Snake."""
         for position in self.positions[:-1]:
             rect = (pygame.Rect(position, (GRID_SIZE, GRID_SIZE)))
             pygame.draw.rect(screen, self.body_color, rect)
@@ -121,13 +153,20 @@ class Snake(GameObject):
             pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
 
     def reset(self):
+        """
+        Is responsible for reset Snake to defualt if
+        the head collides with the body of Snake and set random direction.
+        """
         self.lenght = 1
         self.positions = [MIDDLE_OF_SCREEN]
-        # Сделать возвращение в центр
-        # Сделать выбор рандомно направления
         self.direction = choice((UP, DOWN, LEFT, RIGHT))
 
+
 def handle_keys(game_object):
+    """
+    Tracs commands of player and changes direction depending on
+    what key was pushed.
+    """
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
