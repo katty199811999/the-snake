@@ -23,7 +23,7 @@ BOARD_BACKGROUND_COLOR = (0, 0, 0)
 BORDER_COLOR = (93, 216, 228)
 
 # Цвет яблока
-APPLE_COLOR = (255, 0, 0)
+APPLE_COLOR = (0, 200, 0)
 
 # Цвет змейки
 SNAKE_COLOR = (255, 220, 255)
@@ -51,7 +51,6 @@ class GameObject():
 
     def draw(self):
         """Method-plug for children classes."""
-        pass
 
 
 class Apple(GameObject):
@@ -181,7 +180,13 @@ def handle_keys(game_object):
             elif event.key == pygame.K_RIGHT and game_object.direction != LEFT:
                 game_object.next_direction = RIGHT
 
+
 def main():
+    """
+    Infinite cycle where the game going. Checks was eaten Apple or not;
+    Did the snake encounter itself or not.
+    Call for drawing and updating screen.
+    """
     pygame.init()
     apple = Apple()
     snake = Snake()
