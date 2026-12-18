@@ -6,8 +6,6 @@ from random import choice, randint
 
 import pygame as pg
 
-from score import the_best_score_of_all_time
-
 # Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
 GRID_SIZE = 20
@@ -38,16 +36,11 @@ SPEED = 20
 
 STARTING_SCORE = 0
 
-best_score_game = the_best_score_of_all_time
-
 # Настройка игрового окна:
 screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
 
 # Заголовок окна игрового поля:
-pg.display.set_caption(f'Змейка. '
-                       f'Лучший счет за все игры: '
-                       f'{best_score_game}. '
-                       f'Лучший счет за сессию: {STARTING_SCORE}. '
+pg.display.set_caption(f'Змейка. Лучший счет за сессию: {STARTING_SCORE}. '
                        f'Текущий счет: {STARTING_SCORE}.')
 # Настройка времени:
 clock = pg.time.Clock()
@@ -193,17 +186,6 @@ def handle_keys(game_object):
                 game_object.next_direction = RIGHT
 
 
-def best_score_of_time(score, best_session_score, the_best_score):
-    """Function updating best score of all time and saves it in score.py."""
-    if the_best_score < score:
-        the_best_score = score
-    elif the_best_score < best_session_score:
-        the_best_score = best_session_score
-    with open('score.py', 'w', encoding='utf-8') as op:
-        op.write(f'"""Stores best score of all time plaing the snake."""\n'
-                 f'the_best_score_of_all_time = {best_score_game}')
-
-
 def main():
     """
     Infinite cycle where the game going. Checks was eaten Apple or not;
@@ -223,12 +205,7 @@ def main():
             snake.lenght += 1
             apple.randomize_position()
             score += 1
-            best_score_of_time(score, best_session_score,
-                               best_score_game)
-            pg.display.set_caption(f'Змейка. '
-                                   f'Лучший счет за все игры: '
-                                   f'{best_score_game}. '
-                                   f'Лучший счет за сессию: '
+            pg.display.set_caption(f'Змейка. Лучший счет за сессию: '
                                    f'{best_session_score}. '
                                    f'Текущий счет: {score}.')
         try:
@@ -241,13 +218,8 @@ def main():
                 snake.reset()
                 screen.fill(BOARD_BACKGROUND_COLOR)
                 best_session_score = max(best_session_score, score)
-                best_score_of_time(score, best_session_score,
-                                   best_score_game)
                 score = STARTING_SCORE
-                pg.display.set_caption(f'Змейка. '
-                                       f'Лучший счет за все игры: '
-                                       f'{best_score_game}. '
-                                       f'Лучший счет за сессию: '
+                pg.display.set_caption(f'Змейка. Лучший счет за сессию: '
                                        f'{best_session_score}. '
                                        f'Текущий счет: {score}.')
         snake.draw()
