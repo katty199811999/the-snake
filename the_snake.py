@@ -6,6 +6,24 @@ from random import choice, randint
 
 import pygame as pg
 
+
+def checking_apple_under_snake(method):
+    """Checks for appearance of apple not under the snake and sets position."""
+    def wrapper(self, snake=None):
+        result = method(self)
+        flag = True
+        while flag:
+            if snake is not None:
+                if result not in snake:
+                    self.position = result
+                    flag = False
+            else:
+                self.position = result
+                flag = False
+            return
+    return wrapper
+
+
 # Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
 GRID_SIZE = 20
@@ -72,16 +90,17 @@ class Apple(GameObject):
         self.body_color = APPLE_COLOR
         self.randomize_position()
 
+    @checking_apple_under_snake
     def randomize_position(self):
         """
         Genereting random position for Apple and and sets
-        the value of the attribute position.
+        the value of the attribute position with decorator if not under snake.
         """
         position_x = randint(0, SCREEN_WIDTH)
         position_y = randint(0, SCREEN_HEIGHT)
         position_x = position_x - (position_x % GRID_SIZE)
         position_y = position_y - (position_y % GRID_SIZE)
-        self.position = (position_x, position_y)
+        return (position_x, position_y)
 
     def draw(self):
         """Drawing apple on screen."""
@@ -105,10 +124,8 @@ class Snake(GameObject):
 
     def __init__(self, position=MIDDLE_OF_SCREEN, body_color=SNAKE_COLOR):
         super().__init__(position, body_color)
-        self.lenght = 1
-        self.positions = [MIDDLE_OF_SCREEN]
+        self.reset()
         self.direction = RIGHT
-        self.next_direction = None
         self.body_color = SNAKE_COLOR
         self.last = None
 
@@ -121,20 +138,14 @@ class Snake(GameObject):
         Is responsible for moving Snake in the screen with boundaries and
         going at another side of screen.
         """
-        head = self.get_head_position()
-        new_head = (head[0] + (self.direction[0] * GRID_SIZE),
-                    head[1] + (self.direction[1] * GRID_SIZE))
-        if new_head[0] >= SCREEN_WIDTH:
-            new_head = (0, new_head[1])
-        elif new_head[0] <= -1:
-            new_head = (SCREEN_WIDTH, new_head[1])
-        elif new_head[1] >= SCREEN_HEIGHT:
-            new_head = (new_head[0], 0)
-        elif new_head[1] <= -1:
-            new_head = (new_head[0], SCREEN_HEIGHT)
+        head_x, head_y = self.get_head_position()
+        direction_x, direction_y = self.direction
+        new_head_x = head_x + (direction_x * GRID_SIZE)
+        new_head_y = head_y + (direction_y * GRID_SIZE)
+        new_head = (new_head_x % SCREEN_WIDTH, new_head_y % SCREEN_HEIGHT)
         list.insert(self.positions, 0, new_head)
         self.last = self.positions[-1]
-        if self.lenght < len(self.positions):
+        if self.length < len(self.positions):
             list.pop(self.positions)
 
     def update_direction(self):
@@ -149,7 +160,7 @@ class Snake(GameObject):
             rect = (pg.Rect(position, (GRID_SIZE, GRID_SIZE)))
             pg.draw.rect(screen, self.body_color, rect)
             pg.draw.rect(screen, BORDER_COLOR, rect, 1)
-        head_rect = pg.Rect(self.positions[0], (GRID_SIZE, GRID_SIZE))
+        head_rect = pg.Rect(self.get_head_position(), (GRID_SIZE, GRID_SIZE))
         pg.draw.rect(screen, self.body_color, head_rect)
         pg.draw.rect(screen, BORDER_COLOR, head_rect, 1)
         if self.last:
@@ -161,9 +172,16 @@ class Snake(GameObject):
         Is responsible for reset Snake to defualt if
         the head collides with the body of Snake and set random direction.
         """
-        self.lenght = 1
+        self.length = 1
         self.positions = [MIDDLE_OF_SCREEN]
         self.direction = choice((UP, DOWN, LEFT, RIGHT))
+        self.next_direction = None
+
+
+def quit_game():
+    """Exiting game."""
+    pg.quit()
+    raise SystemExit
 
 
 def handle_keys(game_object):
@@ -173,8 +191,7 @@ def handle_keys(game_object):
     """
     for event in pg.event.get():
         if event.type == pg.QUIT:
-            pg.quit()
-            raise SystemExit
+            quit_game()
         elif event.type == pg.KEYDOWN:
             if event.key == pg.K_UP and game_object.direction != DOWN:
                 game_object.next_direction = UP
@@ -184,6 +201,8 @@ def handle_keys(game_object):
                 game_object.next_direction = LEFT
             elif event.key == pg.K_RIGHT and game_object.direction != LEFT:
                 game_object.next_direction = RIGHT
+            elif event.key == pg.K_ESCAPE:
+                quit_game()
 
 
 def main():
@@ -202,26 +221,20 @@ def main():
         snake.update_direction()
         snake.move()
         if snake.get_head_position() == apple.position:
-            snake.lenght += 1
-            apple.randomize_position()
+            snake.length += 1
+            apple.randomize_position(snake.positions)
             score += 1
             pg.display.set_caption(f'Змейка. Лучший счет за сессию: '
                                    f'{best_session_score}. '
                                    f'Текущий счет: {score}.')
-        try:
-            list.index(snake.positions, snake.get_head_position(), 1)
-            result = True
-        except ValueError:
-            result = False
-        else:
-            if result:
-                snake.reset()
-                screen.fill(BOARD_BACKGROUND_COLOR)
-                best_session_score = max(best_session_score, score)
-                score = STARTING_SCORE
-                pg.display.set_caption(f'Змейка. Лучший счет за сессию: '
-                                       f'{best_session_score}. '
-                                       f'Текущий счет: {score}.')
+        if snake.get_head_position() in snake.positions[4:]:
+            snake.reset()
+            screen.fill(BOARD_BACKGROUND_COLOR)
+            best_session_score = max(best_session_score, score)
+            score = STARTING_SCORE
+            pg.display.set_caption(f'Змейка. Лучший счет за сессию: '
+                                   f'{best_session_score}. '
+                                   f'Текущий счет: {score}.')
         snake.draw()
         apple.draw()
         pg.display.update()
