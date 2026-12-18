@@ -1,7 +1,12 @@
-"""Imports for methods randomize_position() and reset()"""
+"""
+Imports for methods randomize_position() and reset().
+Also variable for score of all time
+"""
 from random import choice, randint
 
-import pygame
+import pygame as pg
+
+from score import the_best_score_of_all_time
 
 # Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
@@ -31,14 +36,21 @@ SNAKE_COLOR = (255, 220, 255)
 # Скорость движения змейки:
 SPEED = 20
 
+STARTING_SCORE = 0
+
+best_score_game = the_best_score_of_all_time
+
 # Настройка игрового окна:
-screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
+screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
 
 # Заголовок окна игрового поля:
-pygame.display.set_caption('Змейка')
-
+pg.display.set_caption(f'Змейка. '
+                       f'Лучший счет за все игры: '
+                       f'{best_score_game}. '
+                       f'Лучший счет за сессию: {STARTING_SCORE}. '
+                       f'Текущий счет: {STARTING_SCORE}.')
 # Настройка времени:
-clock = pygame.time.Clock()
+clock = pg.time.Clock()
 
 
 # Тут опишите все классы игры.
@@ -80,9 +92,9 @@ class Apple(GameObject):
 
     def draw(self):
         """Drawing apple on screen."""
-        rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(screen, self.body_color, rect)
-        pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
+        rect = pg.Rect(self.position, (GRID_SIZE, GRID_SIZE))
+        pg.draw.rect(screen, self.body_color, rect)
+        pg.draw.rect(screen, BORDER_COLOR, rect, 1)
 
 
 class Snake(GameObject):
@@ -141,15 +153,15 @@ class Snake(GameObject):
     def draw(self):
         """Drawing Snake."""
         for position in self.positions[:-1]:
-            rect = (pygame.Rect(position, (GRID_SIZE, GRID_SIZE)))
-            pygame.draw.rect(screen, self.body_color, rect)
-            pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
-        head_rect = pygame.Rect(self.positions[0], (GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(screen, self.body_color, head_rect)
-        pygame.draw.rect(screen, BORDER_COLOR, head_rect, 1)
+            rect = (pg.Rect(position, (GRID_SIZE, GRID_SIZE)))
+            pg.draw.rect(screen, self.body_color, rect)
+            pg.draw.rect(screen, BORDER_COLOR, rect, 1)
+        head_rect = pg.Rect(self.positions[0], (GRID_SIZE, GRID_SIZE))
+        pg.draw.rect(screen, self.body_color, head_rect)
+        pg.draw.rect(screen, BORDER_COLOR, head_rect, 1)
         if self.last:
-            last_rect = pygame.Rect(self.last, (GRID_SIZE, GRID_SIZE))
-            pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
+            last_rect = pg.Rect(self.last, (GRID_SIZE, GRID_SIZE))
+            pg.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
 
     def reset(self):
         """
@@ -166,19 +178,30 @@ def handle_keys(game_object):
     Tracs commands of player and changes direction depending on
     what key was pushed.
     """
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            pygame.quit()
+    for event in pg.event.get():
+        if event.type == pg.QUIT:
+            pg.quit()
             raise SystemExit
-        elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_UP and game_object.direction != DOWN:
+        elif event.type == pg.KEYDOWN:
+            if event.key == pg.K_UP and game_object.direction != DOWN:
                 game_object.next_direction = UP
-            elif event.key == pygame.K_DOWN and game_object.direction != UP:
+            elif event.key == pg.K_DOWN and game_object.direction != UP:
                 game_object.next_direction = DOWN
-            elif event.key == pygame.K_LEFT and game_object.direction != RIGHT:
+            elif event.key == pg.K_LEFT and game_object.direction != RIGHT:
                 game_object.next_direction = LEFT
-            elif event.key == pygame.K_RIGHT and game_object.direction != LEFT:
+            elif event.key == pg.K_RIGHT and game_object.direction != LEFT:
                 game_object.next_direction = RIGHT
+
+
+def best_score_of_time(score, best_session_score, the_best_score):
+    """Function updating best score of all time and saves it in score.py."""
+    if the_best_score < score:
+        the_best_score = score
+    elif the_best_score < best_session_score:
+        the_best_score = best_session_score
+    with open('score.py', 'w', encoding='utf-8') as op:
+        op.write(f'"""Stores best score of all time plaing the snake."""\n'
+                 f'the_best_score_of_all_time = {best_score_game}')
 
 
 def main():
@@ -187,9 +210,11 @@ def main():
     Did the snake encounter itself or not.
     Call for drawing and updating screen.
     """
-    pygame.init()
+    pg.init()
     apple = Apple()
     snake = Snake()
+    score = STARTING_SCORE
+    best_session_score = STARTING_SCORE
     while True:
         handle_keys(snake)
         snake.update_direction()
@@ -197,6 +222,15 @@ def main():
         if snake.get_head_position() == apple.position:
             snake.lenght += 1
             apple.randomize_position()
+            score += 1
+            best_score_of_time(score, best_session_score,
+                               best_score_game)
+            pg.display.set_caption(f'Змейка. '
+                                   f'Лучший счет за все игры: '
+                                   f'{best_score_game}. '
+                                   f'Лучший счет за сессию: '
+                                   f'{best_session_score}. '
+                                   f'Текущий счет: {score}.')
         try:
             list.index(snake.positions, snake.get_head_position(), 1)
             result = True
@@ -206,9 +240,19 @@ def main():
             if result:
                 snake.reset()
                 screen.fill(BOARD_BACKGROUND_COLOR)
+                best_session_score = max(best_session_score, score)
+                best_score_of_time(score, best_session_score,
+                                   best_score_game)
+                score = STARTING_SCORE
+                pg.display.set_caption(f'Змейка. '
+                                       f'Лучший счет за все игры: '
+                                       f'{best_score_game}. '
+                                       f'Лучший счет за сессию: '
+                                       f'{best_session_score}. '
+                                       f'Текущий счет: {score}.')
         snake.draw()
         apple.draw()
-        pygame.display.update()
+        pg.display.update()
         clock.tick(SPEED)
 
 
