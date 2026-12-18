@@ -75,6 +75,12 @@ class GameObject():
     def draw(self):
         """Method-plug for children classes."""
 
+    def draw_rect(self, position, color):
+        """Drawing rect for Snake and Apple."""
+        rect = (pg.Rect(position, (GRID_SIZE, GRID_SIZE)))
+        pg.draw.rect(screen, color, rect)
+        pg.draw.rect(screen, BORDER_COLOR, rect, 1)
+
 
 class Apple(GameObject):
     """
@@ -104,9 +110,7 @@ class Apple(GameObject):
 
     def draw(self):
         """Drawing apple on screen."""
-        rect = pg.Rect(self.position, (GRID_SIZE, GRID_SIZE))
-        pg.draw.rect(screen, self.body_color, rect)
-        pg.draw.rect(screen, BORDER_COLOR, rect, 1)
+        self.draw_rect(self.position, self.body_color)
 
 
 class Snake(GameObject):
@@ -157,12 +161,8 @@ class Snake(GameObject):
     def draw(self):
         """Drawing Snake."""
         for position in self.positions[:-1]:
-            rect = (pg.Rect(position, (GRID_SIZE, GRID_SIZE)))
-            pg.draw.rect(screen, self.body_color, rect)
-            pg.draw.rect(screen, BORDER_COLOR, rect, 1)
-        head_rect = pg.Rect(self.get_head_position(), (GRID_SIZE, GRID_SIZE))
-        pg.draw.rect(screen, self.body_color, head_rect)
-        pg.draw.rect(screen, BORDER_COLOR, head_rect, 1)
+            self.draw_rect(position, self.body_color)
+        self.draw_rect(self.get_head_position(), self.body_color)
         if self.last:
             last_rect = pg.Rect(self.last, (GRID_SIZE, GRID_SIZE))
             pg.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
