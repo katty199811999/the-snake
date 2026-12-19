@@ -7,23 +7,6 @@ from random import choice, randint
 import pygame as pg
 
 
-def checking_apple_under_snake(method):
-    """Checks for appearance of apple not under the snake and sets position."""
-    def wrapper(self, snake=None):
-        result = method(self)
-        flag = True
-        while flag:
-            if snake is not None:
-                if result not in snake:
-                    self.position = result
-                    flag = False
-            else:
-                self.position = result
-                flag = False
-            return
-    return wrapper
-
-
 # Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
 GRID_SIZE = 20
@@ -91,22 +74,31 @@ class Apple(GameObject):
     .
     """
 
-    def __init__(self, position=MIDDLE_OF_SCREEN, body_color=APPLE_COLOR):
+    def __init__(self,
+                 position=MIDDLE_OF_SCREEN,
+                 body_color=APPLE_COLOR,
+                 snake_positions=MIDDLE_OF_SCREEN
+                 ):
         super().__init__(position, body_color)
         self.body_color = APPLE_COLOR
-        self.randomize_position()
+        self.snake_positions = snake_positions
+        self.randomize_position(self.snake_positions)
 
-    @checking_apple_under_snake
-    def randomize_position(self):
+    def randomize_position(self, snake):
         """
         Genereting random position for Apple and and sets
         the value of the attribute position with decorator if not under snake.
         """
-        position_x = randint(0, SCREEN_WIDTH)
-        position_y = randint(0, SCREEN_HEIGHT)
-        position_x = position_x - (position_x % GRID_SIZE)
-        position_y = position_y - (position_y % GRID_SIZE)
-        return (position_x, position_y)
+        flag = True
+        while flag:
+            position_x = randint(0, SCREEN_WIDTH)
+            position_y = randint(0, SCREEN_HEIGHT)
+            position_x = position_x - (position_x % GRID_SIZE)
+            position_y = position_y - (position_y % GRID_SIZE)
+            if (position_x, position_y) in snake:
+                continue
+            self.position = (position_x, position_y)
+            flag = False
 
     def draw(self):
         """Drawing apple on screen."""
@@ -147,10 +139,10 @@ class Snake(GameObject):
         new_head_x = head_x + (direction_x * GRID_SIZE)
         new_head_y = head_y + (direction_y * GRID_SIZE)
         new_head = (new_head_x % SCREEN_WIDTH, new_head_y % SCREEN_HEIGHT)
-        list.insert(self.positions, 0, new_head)
+        self.positions.insert(0, new_head)
         self.last = self.positions[-1]
         if self.length < len(self.positions):
-            list.pop(self.positions)
+            self.positions.pop()
 
     def update_direction(self):
         """Updating direction if player set new direction."""
@@ -212,8 +204,8 @@ def main():
     Call for drawing and updating screen.
     """
     pg.init()
-    apple = Apple()
     snake = Snake()
+    apple = Apple(snake.positions)
     score = STARTING_SCORE
     best_session_score = STARTING_SCORE
     while True:
@@ -222,13 +214,14 @@ def main():
         snake.move()
         if snake.get_head_position() == apple.position:
             snake.length += 1
-            apple.randomize_position(snake.positions)
+            apple.randomize_position(apple.snake_positions)
             score += 1
             pg.display.set_caption(f'Змейка. Лучший счет за сессию: '
                                    f'{best_session_score}. '
                                    f'Текущий счет: {score}.')
         if snake.get_head_position() in snake.positions[4:]:
             snake.reset()
+            apple.randomize_position(apple.snake_positions)
             screen.fill(BOARD_BACKGROUND_COLOR)
             best_session_score = max(best_session_score, score)
             score = STARTING_SCORE
